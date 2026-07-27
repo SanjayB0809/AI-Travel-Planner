@@ -1,0 +1,15 @@
+{
+  "demo": {
+    "username": "demo",
+    "email": "demo@travelplanner.com",
+    "full_name": "Alex Traveler",
+    "password_hash": "scrypt:32768:8:1$q1NeFXIVzvQ5AO9p$36ede28b5872acdf3f4943b12affd698f540230282874f76c4904efccc257ed59efe958e579d761264e094f71e260bd48fa57dcfb3578522f9aeaf27b33f8ded",
+    "created_at": "2026-01-01 00:00:00"
+  },
+  "sam01": {
+    "username": "sam01",
+    "email": "sam01@gmail.com",
+    "full_name": "Samuel",
+    "password_hash": "scrypt:32768:8:1$3lvKeT1ToGp4ggNj$bf60db4068b92ed56a96473f85210af8b9d32d719f4e13bf3d908a67d6e3a55f984ad6ee8bf0bead40f0d93c66be7bebe5dae5ba2501bc4b2e41a55a9cd8ea41"
+  }
+}

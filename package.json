@@ -1,0 +1,23 @@
+{
+  "name": "travel-planner-node",
+  "version": "1.0.0",
+  "description": "AI Travel Planner - Express + SQLite + JWT + bcrypt + official Node.js MCP SDK",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test_auth_and_mcp.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.6.0",
+    "bcryptjs": "^2.4.3",
+    "better-sqlite3": "^11.8.1",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "sql.js": "^1.14.1",
+    "sqlite3": "^6.0.1",
+    "uuid": "^11.1.0"
+  }
+}

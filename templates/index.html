@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI Travel Planner — Passenger Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<div class="stub-strip"></div>
+
+<main class="board">
+  <header class="board-header">
+    <!-- Top Passenger Nav Bar -->
+    <div class="passenger-nav">
+      <div class="passenger-badge">
+        <span class="badge-icon">🛂</span>
+        <div class="badge-info">
+          <span class="passenger-title">PASSENGER</span>
+          <span class="passenger-name">{{ user_name }}</span>
+        </div>
+      </div>
+      <div class="nav-actions">
+        <button type="button" class="btn-subtle" onclick="openTripsModal()">
+          <span>📋 My Trips</span>
+        </button>
+        <button type="button" class="btn-subtle" onclick="openJwtModal()">
+          <span>🔑 JWT Tester</span>
+        </button>
+        <a href="/logout" class="btn-subtle btn-logout" onclick="localStorage.removeItem('jwt_token')">
+          <span>🚪 Logout</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="brand">
+      <span class="brand-mark">✈</span>
+      <div class="brand-text">
+        <h1>AI Travel Planner</h1>
+        <p class="tagline">Boarding pass to your next trip</p>
+      </div>
+    </div>
+
+    <div class="route-line" id="routeLine">
+      <span class="airport" id="fromCode">{{ user_airport }}</span>
+      <span class="dots"></span>
+      <span class="plane">✈</span>
+      <span class="dots"></span>
+      <span class="airport" id="toCode">DEST</span>
+    </div>
+  </header>
+
+  <section class="chat" id="chat">
+    <!-- messages injected here -->
+  </section>
+
+  <form class="composer" id="composer" autocomplete="off">
+    <input type="text" id="userInput" placeholder="Type your answer..." autofocus />
+    <button type="submit" id="sendBtn">Send</button>
+  </form>
+
+  <p class="foot-note">Logged in as <strong>{{ user_name }}</strong> (@{{ username }}). Every completed trip is saved to <code>travel_planner.db</code>.</p>
+</main>
+
+<!-- My Trips Modal -->
+<div id="tripsModal" class="modal-overlay hidden">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title">
+        <span>✈</span>
+        <h3>My Saved Trip Itineraries</h3>
+      </div>
+      <button class="modal-close" onclick="closeTripsModal()">✕</button>
+    </div>
+    <div class="modal-body" id="tripsList">
+      <p class="loading-text">Loading your saved trips...</p>
+    </div>
+  </div>
+</div>
+
+<!-- JWT Auth Tester Modal -->
+<div id="jwtModal" class="modal-overlay hidden">
+  <div class="modal-card jwt-modal-card">
+    <div class="modal-header">
+      <div class="modal-title">
+        <span>🔑</span>
+        <h3>Manual JWT Auth Tester (Custom Key)</h3>
+      </div>
+      <button class="modal-close" onclick="closeJwtModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="jwt-tester-wrapper">
+        <div class="jwt-intro-banner">
+          <strong>🔑 Manual JWT Secret Key & Auth Inspector</strong>
+          <p>Sign, verify, and test JWT tokens using standard server keys or custom secret keys. Test live Bearer authentication against server endpoints in real-time.</p>
+        </div>
+
+        <div class="jwt-preset-bar">
+          <span class="preset-title">Secret Keys:</span>
+          <button type="button" class="preset-chip" onclick="applyPresetKey('travel-planner-jwt-secret-key-2026')">🔑 System Key</button>
+          <button type="button" class="preset-chip" onclick="applyPresetKey('custom-key-alpha-99')">🔐 Custom Key 1</button>
+          <button type="button" class="preset-chip" onclick="applyPresetKey('my-super-secret-key-321')">🛡️ Custom Key 2</button>
+          <button type="button" class="preset-chip" onclick="generateRandomKey()">🎲 Random Key</button>
+        </div>
+
+        <div class="jwt-grid">
+          <!-- Generator Column -->
+          <div class="jwt-card">
+            <h4 class="jwt-card-title"><span>⚡</span> 1. Sign JWT with Custom Key</h4>
+
+            <div class="form-group">
+              <label style="font-size:11px; font-weight:700; color:var(--accent-2);">CUSTOM SECRET KEY</label>
+              <input type="text" id="jwtGenKey" value="travel-planner-jwt-secret-key-2026" placeholder="Enter custom secret key..." />
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label style="font-size:11px; font-weight:700; color:var(--accent-2);">USERNAME</label>
+                <input type="text" id="jwtGenUser" value="{{ username }}" />
+              </div>
+              <div class="form-group">
+                <label style="font-size:11px; font-weight:700; color:var(--accent-2);">FULL NAME</label>
+                <input type="text" id="jwtGenName" value="{{ user_name }}" />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label style="font-size:11px; font-weight:700; color:var(--accent-2);">EMAIL</label>
+                <input type="text" id="jwtGenEmail" value="user@example.com" />
+              </div>
+              <div class="form-group">
+                <label style="font-size:11px; font-weight:700; color:var(--accent-2);">EXPIRATION</label>
+                <select id="jwtGenExpires">
+                  <option value="24h">24 Hours (Default)</option>
+                  <option value="1h">1 Hour</option>
+                  <option value="7d">7 Days</option>
+                  <option value="10s">10 Seconds (Quick Expire)</option>
+                  <option value="-1h">Expired (-1 Hour)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label style="font-size:11px; font-weight:700; color:var(--accent-2);">CUSTOM CLAIMS (JSON Optional)</label>
+              <textarea id="jwtGenClaims" placeholder='{"role": "admin", "vip": true}'></textarea>
+            </div>
+
+            <button type="button" class="btn-jwt-action" onclick="generateJwtManual()">
+              <span>⚡ Generate & Sign JWT</span>
+            </button>
+
+            <div id="jwtGenOutputContainer" class="hidden">
+              <label style="font-size:11px; font-weight:700; color:var(--accent-2); margin-top:8px; display:block;">GENERATED TOKEN (HEADER.PAYLOAD.SIGNATURE)</label>
+              <div class="token-box" id="jwtGenTokenBox"></div>
+              <div style="display:flex; gap:8px; margin-top:8px;">
+                <button type="button" class="btn-jwt-action outline" style="flex:1;" onclick="copyGeneratedToken()">📋 Copy Token</button>
+                <button type="button" class="btn-jwt-action secondary" style="flex:1;" onclick="loadIntoVerifier()">➡️ Load in Verifier</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Verifier Column -->
+          <div class="jwt-card">
+            <h4 class="jwt-card-title"><span>🔍</span> 2. Verify & Inspect Token</h4>
+
+            <div class="form-group">
+              <label style="font-size:11px; font-weight:700; color:var(--accent-2);">JWT TOKEN TO TEST</label>
+              <textarea id="jwtVerifyToken" placeholder="Paste full JWT token string here..."></textarea>
+            </div>
+
+            <div class="form-group">
+              <label style="font-size:11px; font-weight:700; color:var(--accent-2);">VERIFICATION SECRET KEY</label>
+              <input type="text" id="jwtVerifyKey" value="travel-planner-jwt-secret-key-2026" placeholder="Enter key to verify signature..." />
+            </div>
+
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn-jwt-action" style="flex:1;" onclick="verifyJwtManual()">
+                <span>🔍 Verify Key & Decode</span>
+              </button>
+              <button type="button" class="btn-jwt-action secondary" style="flex:1;" onclick="testLiveEndpoint()">
+                <span>🌐 Test Live Auth</span>
+              </button>
+            </div>
+
+            <!-- Verification Results Area -->
+            <div id="jwtVerifyResults" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-size:11px; font-weight:700; color:var(--accent-2);">VERIFICATION STATUS:</span>
+                <span id="jwtStatusBadge" class="jwt-badge badge-verified">✅ VERIFIED</span>
+              </div>
+
+              <div class="meta-info-strip" id="jwtMetaStrip"></div>
+
+              <div>
+                <span style="font-size:11px; font-weight:700; color:#EF4444;">HEADER:</span>
+                <pre class="json-output-box" id="jwtHeaderBox">{}</pre>
+              </div>
+
+              <div>
+                <span style="font-size:11px; font-weight:700; color:#A855F7;">PAYLOAD:</span>
+                <pre class="json-output-box" id="jwtPayloadBox">{}</pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const chat = document.getElementById('chat');
+const form = document.getElementById('composer');
+const input = document.getElementById('userInput');
+const sendBtn = document.getElementById('sendBtn');
+const toCode = document.getElementById('toCode');
+
+let finished = false;
+
+function addMessage(text, who) {
+  const row = document.createElement('div');
+  row.className = 'msg-row ' + who;
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble ' + who;
+  bubble.innerHTML = text.replace(/\n/g, '<br>').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+  row.appendChild(bubble);
+  chat.appendChild(row);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+// Initial bot question rendered from Flask
+addMessage({{ first_question|tojson }}, 'bot');
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const text = input.value.trim();
+  if (!text || finished) return;
+
+  // Update departure / destination preview code if available
+  if (chat.children.length === 1 && text.length >= 3) {
+    toCode.textContent = text.substring(0, 3).toUpperCase();
+  }
+
+  addMessage(text, 'user');
+  input.value = '';
+  sendBtn.disabled = true;
+
+  try {
+    const headers = { 'Content-Type': 'application/json' };
+    const token = localStorage.getItem('jwt_token');
+    if (token) headers['Authorization'] = 'Bearer ' + token;
+
+    const res = await fetch('/api/message', {
+      method: 'POST',
+      headers: headers,
+      body: JSON.stringify({ message: text })
+    });
+    const data = await res.json();
+
+    if (res.status === 401 || data.login_required) {
+      window.location.href = '/login';
+      return;
+    }
+
+    addMessage(data.reply, 'bot');
+
+    if (data.done) {
+      finished = true;
+      input.placeholder = 'Trip saved! Refresh to plan another trip.';
+      input.disabled = true;
+      sendBtn.textContent = 'Saved ✓';
+    } else {
+      sendBtn.disabled = false;
+    }
+  } catch (err) {
+    addMessage('Something went wrong saving that. Please try again.', 'bot');
+    sendBtn.disabled = false;
+  }
+});
+
+// Modal Logic
+async function openTripsModal() {
+  const modal = document.getElementById('tripsModal');
+  const container = document.getElementById('tripsList');
+  modal.classList.remove('hidden');
+  container.innerHTML = '<p class="loading-text">Loading your trip history...</p>';
+
+  try {
+    const headers = {};
+    const token = localStorage.getItem('jwt_token');
+    if (token) headers['Authorization'] = 'Bearer ' + token;
+
+    const res = await fetch('/api/recent', { headers });
+    if (res.status === 401) {
+      window.location.href = '/login';
+      return;
+    }
+    const data = await res.json();
+    const trips = data.trips || [];
+
+    if (trips.length === 0) {
+      container.innerHTML = '<p class="empty-text">No trips saved yet! Start chatting below to plan your first journey.</p>';
+      return;
+    }
+
+    let html = '<div class="trips-grid">';
+    trips.forEach(t => {
+      html += `
+        <div class="trip-card">
+          <div class="trip-card-header">
+            <span class="trip-id">${t['Trip ID'] || 'TRIP'}</span>
+            <span class="trip-status status-${(t['Status'] || 'Planned').toLowerCase()}">${t['Status'] || 'Planned'}</span>
+          </div>
+          <h4 class="trip-dest">✈ ${t['Destination'] || 'Unknown Destination'}</h4>
+          <div class="trip-details">
+            <div>📍 <strong>From:</strong> ${t['Start Location'] || 'N/A'}</div>
+            <div>⏱ <strong>Duration:</strong> ${t['Days'] || 'N/A'} days</div>
+            <div>💰 <strong>Budget:</strong> ${t['Budget'] || 'N/A'}</div>
+            <div>👥 <strong>Travelers:</strong> ${t['Number Of Travelers'] || 'N/A'}</div>
+            <div>🚗 <strong>Transport:</strong> ${t['Transportation'] || 'N/A'}</div>
+            <div>🏨 <strong>Hotel:</strong> ${t['Hotel'] || 'N/A'}</div>
+          </div>
+          <div class="trip-footer">Saved on ${t['Created Date'] || 'Recently'}</div>
+        </div>
+      `;
+    });
+    html += '</div>';
+    container.innerHTML = html;
+  } catch (err) {
+    container.innerHTML = '<p class="error-text">Failed to load saved trips. Please try again.</p>';
+  }
+}
+
+function closeTripsModal() {
+  document.getElementById('tripsModal').classList.add('hidden');
+}
+
+// Close modal when clicking outside card
+document.getElementById('tripsModal').addEventListener('click', (e) => {
+  if (e.target.id === 'tripsModal') closeTripsModal();
+});
+
+// JWT Tester Modal Logic
+function openJwtModal() {
+  const modal = document.getElementById('jwtModal');
+  modal.classList.remove('hidden');
+
+  // Auto-fill active JWT token into verifier input if present in localStorage
+  const activeToken = localStorage.getItem('jwt_token');
+  if (activeToken) {
+    const tokenInput = document.getElementById('jwtVerifyToken');
+    if (tokenInput && !tokenInput.value) {
+      tokenInput.value = activeToken;
+    }
+  }
+}
+
+function closeJwtModal() {
+  document.getElementById('jwtModal').classList.add('hidden');
+}
+
+document.getElementById('jwtModal').addEventListener('click', (e) => {
+  if (e.target.id === 'jwtModal') closeJwtModal();
+});
+
+// ---------------------------------------------------------------------------
+// Manual JWT Auth Tester JS Logic (Custom Keys)
+// ---------------------------------------------------------------------------
+function applyPresetKey(key) {
+  const genKey = document.getElementById('jwtGenKey');
+  const verifyKey = document.getElementById('jwtVerifyKey');
+  if (genKey) genKey.value = key;
+  if (verifyKey) verifyKey.value = key;
+}
+
+function generateRandomKey() {
+  const randomKey = 'custom-key-' + Math.random().toString(36).substring(2, 10) + '-' + Math.floor(Date.now() / 1000);
+  applyPresetKey(randomKey);
+}
+
+async function generateJwtManual() {
+  const username = (document.getElementById('jwtGenUser').value || 'demo').trim();
+  const full_name = (document.getElementById('jwtGenName').value || 'Alex Traveler').trim();
+  const email = (document.getElementById('jwtGenEmail').value || 'demo@travelplanner.com').trim();
+  const custom_key = document.getElementById('jwtGenKey').value.trim();
+  const expires_in = document.getElementById('jwtGenExpires').value;
+  const claimsText = document.getElementById('jwtGenClaims').value.trim();
+
+  let custom_claims = null;
+  if (claimsText) {
+    try {
+      custom_claims = JSON.parse(claimsText);
+    } catch (e) {
+      alert('Invalid JSON in custom claims field: ' + e.message);
+      return;
+    }
+  }
+
+  try {
+    const res = await fetch('/api/jwt/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, full_name, email, custom_key, expires_in, custom_claims })
+    });
+    const data = await res.json();
+    if (data.success && data.token) {
+      const container = document.getElementById('jwtGenOutputContainer');
+      const box = document.getElementById('jwtGenTokenBox');
+      container.classList.remove('hidden');
+
+      const parts = data.token.split('.');
+      box.innerHTML = `<span class="jwt-part-header">${parts[0]}</span><span class="jwt-part-dot">.</span><span class="jwt-part-payload">${parts[1]}</span><span class="jwt-part-dot">.</span><span class="jwt-part-sig">${parts[2]}</span>`;
+      box.setAttribute('data-token', data.token);
+    } else {
+      alert('Error generating token: ' + (data.message || 'Unknown error'));
+    }
+  } catch (err) {
+    alert('Failed to connect to server: ' + err.message);
+  }
+}
+
+function copyGeneratedToken() {
+  const box = document.getElementById('jwtGenTokenBox');
+  const token = box ? box.getAttribute('data-token') : '';
+  if (!token) return;
+  navigator.clipboard.writeText(token).then(() => {
+    alert('✅ JWT Token copied to clipboard!');
+  }).catch(() => {
+    alert('Token: ' + token);
+  });
+}
+
+function loadIntoVerifier() {
+  const box = document.getElementById('jwtGenTokenBox');
+  const token = box ? box.getAttribute('data-token') : '';
+  if (!token) return;
+  const verifyTokenInput = document.getElementById('jwtVerifyToken');
+  if (verifyTokenInput) {
+    verifyTokenInput.value = token;
+  }
+  verifyJwtManual();
+}
+
+async function verifyJwtManual() {
+  const tokenInput = document.getElementById('jwtVerifyToken');
+  const keyInput = document.getElementById('jwtVerifyKey');
+  const token = tokenInput ? tokenInput.value.trim() : '';
+  const custom_key = keyInput ? keyInput.value.trim() : '';
+
+  if (!token) {
+    alert('Please enter or generate a JWT token to verify.');
+    return;
+  }
+
+  const resultsArea = document.getElementById('jwtVerifyResults');
+  const badge = document.getElementById('jwtStatusBadge');
+  const metaStrip = document.getElementById('jwtMetaStrip');
+  const headerBox = document.getElementById('jwtHeaderBox');
+  const payloadBox = document.getElementById('jwtPayloadBox');
+
+  resultsArea.classList.remove('hidden');
+
+  try {
+    const res = await fetch('/api/jwt/verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token, custom_key })
+    });
+    const data = await res.json();
+
+    if (!data.success) {
+      badge.className = 'jwt-badge badge-malformed';
+      badge.textContent = '⚠️ SERVER ERROR';
+      metaStrip.innerHTML = `<strong>Error:</strong> ${data.message}`;
+      headerBox.textContent = '{}';
+      payloadBox.textContent = '{}';
+      return;
+    }
+
+    if (data.status === 'VERIFIED') {
+      badge.className = 'jwt-badge badge-verified';
+      badge.textContent = '✅ VERIFIED SIGNATURE';
+    } else if (data.status === 'EXPIRED') {
+      badge.className = 'jwt-badge badge-expired';
+      badge.textContent = '⏱️ TOKEN EXPIRED';
+    } else if (data.status === 'MALFORMED') {
+      badge.className = 'jwt-badge badge-malformed';
+      badge.textContent = '⚠️ MALFORMED TOKEN';
+    } else {
+      badge.className = 'jwt-badge badge-invalid';
+      badge.textContent = '❌ INVALID SIGNATURE';
+    }
+
+    let metaHtml = `<div><strong>Verification Key Used:</strong> <code>${data.secretUsed || custom_key || 'Default Server Key'}</code></div>`;
+    metaHtml += `<div><strong>Key Status:</strong> ${data.isServerSecret ? 'Matched Server Secret Key ✅' : 'Custom Secret Key 🔑'}</div>`;
+    metaHtml += `<div><strong>Server Key Signature Check:</strong> ${data.matchesServerVerification ? 'Valid for Live Server Auth ✅' : 'Mismatched for Live Server Auth ❌'}</div>`;
+    metaHtml += `<div><strong>Status Message:</strong> ${data.message || ''}</div>`;
+    metaStrip.innerHTML = metaHtml;
+
+    headerBox.textContent = JSON.stringify(data.header || {}, null, 2);
+
+    const displayPayload = { ...(data.payload || {}) };
+    if (displayPayload.iat) {
+      displayPayload._iat_readable = new Date(displayPayload.iat * 1000).toLocaleString();
+    }
+    if (displayPayload.exp) {
+      displayPayload._exp_readable = new Date(displayPayload.exp * 1000).toLocaleString();
+    }
+    payloadBox.textContent = JSON.stringify(displayPayload, null, 2);
+
+  } catch (err) {
+    badge.className = 'jwt-badge badge-malformed';
+    badge.textContent = '⚠️ NETWORK ERROR';
+    metaStrip.innerHTML = `<strong>Error:</strong> ${err.message}`;
+  }
+}
+
+async function testLiveEndpoint() {
+  const tokenInput = document.getElementById('jwtVerifyToken');
+  const token = tokenInput ? tokenInput.value.trim() : '';
+
+  if (!token) {
+    alert('Please enter a JWT token to test against live server authentication.');
+    return;
+  }
+
+  const badge = document.getElementById('jwtStatusBadge');
+
+  try {
+    const res = await fetch('/api/jwt/test-auth', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + token
+      }
+    });
+    const data = await res.json();
+
+    if (res.ok && data.success) {
+      badge.className = 'jwt-badge badge-verified';
+      badge.textContent = '✅ LIVE AUTH PASSED (200 OK)';
+      alert(`🎉 LIVE ENDPOINT TEST SUCCESSFUL!\n\nServer accepted Bearer token for user: @${data.authenticated_user?.username || data.authenticated_user}\nServer Time: ${data.server_time}`);
+    } else {
+      badge.className = 'jwt-badge badge-invalid';
+      badge.textContent = '❌ LIVE AUTH REJECTED (401)';
+      alert(`❌ LIVE ENDPOINT TEST REJECTED (Status ${res.status})\n\nServer rejected token: ${data.error || data.message || 'Unauthorized'}`);
+    }
+  } catch (err) {
+    alert('Failed to connect to live test endpoint: ' + err.message);
+  }
+}
+</script>
+</body>
+</html>
